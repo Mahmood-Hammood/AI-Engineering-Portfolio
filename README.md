@@ -1,6 +1,6 @@
 # Mahmood Hammood — AI & Automation Portfolio
 
-A static React/Vite technical portfolio with twelve project pages, interactive conceptual system/data-flow diagrams and 27 predefined sample scenarios. No backend, API keys, paid model usage, database, external fonts, analytics or remote API calls. The interface supports English and German; technical sample payloads remain in English intentionally.
+A static React/Vite technical portfolio with twelve project pages, interactive conceptual system/data-flow diagrams and 28 predefined sample scenarios. No backend, API keys, paid model usage, database, external fonts, analytics or remote API calls. The interface supports English and German; technical sample payloads remain in English intentionally.
 
 ## Run locally (Windows / macOS / Linux)
 
@@ -74,3 +74,7 @@ The simulations do not run the underlying AI projects. All sample documents, cla
 
 ## Project inventory
 12 projects: five n8n workflows and three Make.com workflows, plus four AI and research projects. Workflow canvas uses original n8n coordinates and typed connections, and reconstructed Make.com layouts. Scroll horizontally to explore. Demo highlights selected scenario nodes. Review the exact project stack before publishing. No raw workflow export or credentials included. See TEST-REPORT.md for test limitations.
+
+## WatchDog showcase
+
+The enhanced WatchDog page illustrates the eight-stage architecture, sample trip records and vector index, OCR/JSON, base checks, candidate matching, amount scoring and a separate anomaly analysis. It includes four synthetic scenarios with REAL, UNSURE, FAKE and STOP outcomes. The scoring implementation is illustrative, not the full thesis algorithm. No original architecture file, real employee records, database connection or live model is included.
