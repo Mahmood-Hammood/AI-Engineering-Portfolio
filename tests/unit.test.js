@@ -32,3 +32,7 @@ for(const p of projects)for(const sc of p.scenarios)test(p.id+' — '+sc.name.en
 });
 
 test('Workflow graph integrity and scenario paths',()=>{for(const p of projects.filter(p=>p.graph)){const {nodes,edges}=p.graph;assert.equal(nodes.length,p.steps.length);for(const e of edges){assert.ok(nodes[e.a]&&nodes[e.b]);}for(const sc of p.scenarios){assert.ok(sc.active.length);assert.ok(sc.active.every(i=>nodes[i]));}}});
+
+import {evaluate,samples,amountPoints} from '../src/watchdog.js';
+test('WatchDog amount band boundaries',()=>assert.deepEqual([0,5,5.01,10,10.01,20,20.01,35,35.01].map(amountPoints),[40,40,28,28,16,16,6,6,0]));
+test('WatchDog first match, hard gates and early stop',()=>{const results=samples.map(s=>evaluate(s.receipt));assert.deepEqual(results.map(x=>x.label),['REAL','UNSURE','FAKE','STOP']);assert.equal(results[0].match.id,'TR-101');assert.equal(results[1].match.id,'TR-102');assert.equal(results[1].score,59);assert.equal(results[2].score,49);assert.equal(results[3].ranked.length,0);assert.equal(results[0].dates.length,3);});
