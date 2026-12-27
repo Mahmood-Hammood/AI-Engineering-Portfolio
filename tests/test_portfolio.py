@@ -1,0 +1,93 @@
+"""Browser acceptance tests. Start npm run preview -- --port 4173 first.
+pip install playwright; python -m playwright install chromium (if Chromium isn't installed).
+"""
+import os, shutil
+from playwright.sync_api import sync_playwright, expect
+BASE=os.getenv("PORTFOLIO_URL","http://127.0.0.1:4173")
+PROJECTS={"watchdog":3,"research-paper":3,"medical-chatbot":2,"task-scheduler":1,"create-event":2,"support-email":2,"support-chatbot":2,"invoice-intake":1,"email-classifier":4,"form-automation":3,"daily-reminder":2,"crm-automation":2}
+with sync_playwright() as pw:
+    chromium=os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
+    browser=pw.chromium.launch(headless=True,executable_path=chromium)
+    page=browser.new_page(viewport={"width":1440,"height":900})
+    errors=[]; external=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    page.on("request",lambda r: external.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith("data:") else None)
+    page.goto(BASE)
+    expect(page.locator("h1")).to_contain_text("Mahmood Shakir")
+    expect(page.locator(".project-card")).to_have_count(4)
+    if os.getenv("SCREENSHOTS"): page.screenshot(path="tests/home.png",full_page=True)
+    page.get_by_role("link",name="Explore projects",exact=True).click()
+    expect(page.locator(".project-card")).to_have_count(12)
+    for label,count in [("AI & LLMs",3),("Automation",8),("Engineering",1),("All projects",12)]:
+        page.get_by_role("button",name=label,exact=True).click()
+        expect(page.locator(".project-card")).to_have_count(count)
+    print("PASS home, project listing, all filters")
+    for slug,n in PROJECTS.items():
+        page.goto(BASE+"/#/projects/"+slug)
+        expect(page.locator(".project-detail h1")).to_be_visible()
+        nodes=page.locator(".detail-section").first.locator(".flow-node, .workflow-node")
+        for i in range(nodes.count()):
+            nodes.nth(i).click()
+            expect(nodes.nth(i)).to_have_attribute("aria-pressed","true")
+            expect(page.locator(".detail-section").first.locator(".node-detail h3")).to_have_text(nodes.nth(i).locator("strong").inner_text())
+        expect(page.locator("#scenario option")).to_have_count(n)
+        for i in range(n):
+            page.locator("#scenario").select_option(str(i))
+            expect(page.locator(".result")).to_have_count(0)
+            for _ in range(nodes.count()):
+                page.get_by_role("button",name="Step",exact=True).click()
+            expect(page.locator(".result")).to_be_visible()
+            expect(page.locator(".execution-step.completed").first).to_be_visible()
+            expect(page.get_by_role("button",name="Step",exact=True)).to_be_disabled()
+            page.get_by_role("button",name="Reset demo").click()
+            expect(page.locator(".execution-step.completed")).to_have_count(0)
+            expect(page.locator(".result")).to_have_count(0)
+        print(f"PASS {slug}: {n} scenarios, all diagram nodes, reset")
+    page.goto(BASE+"/#/projects/watchdog")
+    page.get_by_role("button",name="Run demo",exact=True).click()
+    page.get_by_role("button",name="Pause",exact=True).click()
+    expect(page.get_by_role("button",name="Resume",exact=True)).to_be_visible()
+    page.get_by_role("button",name="Resume",exact=True).click()
+    expect(page.locator(".result")).to_be_visible(timeout=10000)
+    if os.getenv("SCREENSHOTS"): page.screenshot(path="tests/watchdog.png",full_page=True)
+    page.get_by_role("button",name="Run again",exact=True).click()
+    expect(page.locator(".result")).to_have_count(0)
+    page.get_by_role("button",name="Reset demo").click()
+    print("PASS auto-run, pause/resume, rerun")
+    if os.getenv("SCREENSHOTS"): page.screenshot(path="tests/watchdog-ready.png",full_page=True)
+    page.get_by_role("button",name="DE",exact=True).click()
+    expect(page.locator("html")).to_have_attribute("lang","de")
+    expect(page.get_by_role("heading",name="Demo ausprobieren")).to_be_visible()
+    page.get_by_role("button",name="Farbschema wechseln").click()
+    expect(page.locator("html")).to_have_attribute("data-theme","light")
+    page.reload()
+    expect(page.locator("html")).to_have_attribute("lang","de")
+    expect(page.locator("html")).to_have_attribute("data-theme","light")
+    page.get_by_role("button",name="EN",exact=True).click()
+    page.get_by_role("button",name="Toggle color theme").click()
+    print("PASS language, theme, persistence")
+    for width in [375,768,1024,1440]:
+        page.set_viewport_size({"width":width,"height":900})
+        for route in ["/","/projects","/about","/contact"]+["/projects/"+id for id in PROJECTS]:
+            page.goto(BASE+"/#"+route)
+            expect(page.locator("h1")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+1"), (route,width,page.evaluate("document.documentElement.scrollWidth"))
+        print(f"PASS responsive layout: {width}px, all 16 routes")
+    page.set_viewport_size({"width":375,"height":812})
+    page.goto(BASE+"/#/")
+    page.get_by_role("button",name="Open menu").click()
+    page.get_by_role("navigation").get_by_role("link",name="Projects").click()
+    expect(page.locator(".project-card")).to_have_count(12)
+    page.locator(".project-card").first.click()
+    expect(page.locator(".project-detail h1")).to_have_text("WatchDog")
+    page.get_by_role("button",name="Run demo",exact=True).click()
+    expect(page.locator(".result")).to_be_visible(timeout=10000)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+1")
+    if os.getenv("SCREENSHOTS"): page.screenshot(path="tests/mobile.png",full_page=True)
+    page.goto(BASE+"/#/not-a-route")
+    expect(page.get_by_role("heading",name="Page not found")).to_be_visible()
+    assert not errors, errors
+    assert not external, external
+    print("PASS mobile navigation, mobile demo, unknown route")
+    print("PASS zero browser runtime errors; zero external network requests")
+    browser.close()
