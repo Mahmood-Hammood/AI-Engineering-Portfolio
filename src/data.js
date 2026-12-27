@@ -16,6 +16,7 @@ export const categories=[
  {id:"automation",label:t("Automation","Automatisierung")},
  {id:"engineering",label:t("Engineering","Softwareentwicklung")}
 ];
+import {watchdogSteps,watchdogScenarios} from './watchdog.js';
 import {workflowProjects} from "./workflows.js";
 const originalProjects=[
 {
@@ -25,17 +26,8 @@ const originalProjects=[
  solution:t("Extract structured information and compare relevant fields with the travel context and verification rules to support a review decision.","Strukturierte Informationen extrahieren und relevante Felder mit Reisekontext und Prüfregeln vergleichen, um eine Prüfentscheidung zu unterstützen."),
  decisions:t("Separate OCR, extraction and rule evaluation to make each stage inspectable. Retrieve relevant context with vector search rather than passing the entire knowledge base.","OCR, Extraktion und Regelprüfung trennen, damit jeder Schritt nachvollziehbar bleibt. Relevanten Kontext per Vektorsuche abrufen statt die gesamte Wissensbasis zu übergeben."),
  tech:["Python","docTR","LangChain","Azure OpenAI","GPT-4o","GPT-4.1-nano","GPT-5","Mistral Small","RAG","PostgreSQL","pgvector","Docker","Jupyter","Streamlit"], 
- steps:[
- step("Invoice input","Belegeingang","PDF / image","Document","Image", "The receipt enters the processing pipeline.","Der Beleg gelangt in die Verarbeitung."),
- step("OCR","Texterkennung","docTR","Image","Text","Recognize the document text for downstream processing.","Belegtext für die Weiterverarbeitung erkennen."),
- step("Field extraction","Feldextraktion","LLM","Text","JSON","Extract date, destination, expense type and amount.","Datum, Zielort, Ausgabenart und Betrag extrahieren."),
- step("Context retrieval","Kontextabruf","RAG · pgvector","Query","Context","Retrieve relevant reference information from the knowledge base.","Relevante Referenzinformationen aus der Wissensbasis abrufen."),
- step("Rule evaluation","Regelprüfung","Fraud rules","Fields + context","Checks","Compare the extracted fields against the relevant checks.","Extrahierte Felder mit den relevanten Prüfregeln vergleichen."),
- step("Assessment","Bewertung","Decision","Checks","Result","Produce REAL, FAKE or UNSURE as a review signal; not a legal determination.","REAL, FAKE oder UNSURE als Prüfsignal ausgeben; keine rechtliche Feststellung.")],
- scenarios:[
- scenario("Consistent invoice","Plausibler Beleg",{"Document":"SAMPLE-001.pdf","Merchant":"Example Hotel","Invoice date":"2025-11-14","Travel period":"2025-11-13 – 2025-11-15","Destination":"Berlin","Total":"€245.00"},["SAMPLE-001.pdf · synthetic receipt","EXAMPLE HOTEL | 14.11.2025 | BERLIN | 245.00 EUR",'{"date":"2025-11-14","destination":"Berlin","type":"Accommodation","amount":245}',"Sample trip: Berlin · 13–15 Nov · Accommodation","Date ✓ | Destination ✓ | Type ✓ | Amount ✓","REAL — sample checks passed"],"REAL — checks passed","REAL — Prüfungen bestanden","green"),
- scenario("Date inconsistency","Datumsabweichung",{"Document":"SAMPLE-002.pdf","Merchant":"Example Hotel","Invoice date":"2025-11-18","Travel period":"2025-11-13 – 2025-11-15","Destination":"Berlin","Total":"€245.00"},["SAMPLE-002.pdf · synthetic receipt","EXAMPLE HOTEL | 18.11.2025 | BERLIN | 245.00 EUR",'{"date":"2025-11-18","destination":"Berlin","type":"Accommodation","amount":245}',"Sample trip: Berlin · 13–15 Nov","Date ✕ | Destination ✓ | Type ✓ | Amount ✓","UNSURE — manual review"],"UNSURE — review required","UNSURE — manuelle Prüfung","amber"),
- scenario("Multiple inconsistencies","Mehrere Abweichungen",{"Document":"SAMPLE-003.pdf","Merchant":"Example Hotel","Invoice date":"2025-11-22","Travel period":"2025-11-13 – 2025-11-15","Destination":"Hamburg","Total":"€920.00"},["SAMPLE-003.pdf · synthetic receipt","EXAMPLE HOTEL | 22.11.2025 | HAMBURG | 920.00 EUR",'{"date":"2025-11-22","destination":"Hamburg","type":"Accommodation","amount":920}',"Sample trip: Berlin · 13–15 Nov · declared amount €245","Date ✕ | Destination ✕ | Type ✓ | Amount ✕","FAKE — illustrative rule outcome"],"FAKE — sample rule outcome","FAKE — simuliertes Regelergebnis","red")],
+ steps:watchdogSteps,
+ scenarios:watchdogScenarios,
  evidence:t("The thesis evaluated OCR/LLM extraction and RAG-based fraud detection. Exact benchmark figures are not included until verified against the thesis.","Die Masterarbeit evaluierte OCR-/LLM-Extraktion und RAG-basierte Betrugserkennung. Genaue Kennzahlen werden erst nach Prüfung der Arbeit ergänzt.")
 },
 {
