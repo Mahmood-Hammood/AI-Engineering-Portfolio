@@ -4,7 +4,7 @@ pip install playwright; python -m playwright install chromium (if Chromium isn't
 import os, shutil
 from playwright.sync_api import sync_playwright, expect
 BASE=os.getenv("PORTFOLIO_URL","http://127.0.0.1:4173")
-PROJECTS={"watchdog":3,"research-paper":3,"medical-chatbot":2,"task-scheduler":1,"create-event":2,"support-email":2,"support-chatbot":2,"invoice-intake":1,"email-classifier":4,"form-automation":3,"daily-reminder":2,"crm-automation":2}
+PROJECTS={"watchdog":4,"research-paper":3,"medical-chatbot":2,"task-scheduler":1,"create-event":2,"support-email":2,"support-chatbot":2,"invoice-intake":1,"email-classifier":4,"form-automation":3,"daily-reminder":2,"crm-automation":2}
 with sync_playwright() as pw:
     chromium=os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
     browser=pw.chromium.launch(headless=True,executable_path=chromium)
@@ -44,6 +44,13 @@ with sync_playwright() as pw:
             expect(page.locator(".result")).to_have_count(0)
         print(f"PASS {slug}: {n} scenarios, all diagram nodes, reset")
     page.goto(BASE+"/#/projects/watchdog")
+    page.get_by_role("button",name="Vector index",exact=True).click()
+    expect(page.locator(".wd-table").first).to_contain_text("TR-101")
+    page.get_by_role("button",name="Check results",exact=True).click()
+    expect(page.locator(".wd-table").first).to_contain_text("FAKE")
+    page.get_by_role("button",name="Trips",exact=True).click()
+    expect(page.locator(".wd-table").first).to_contain_text("EMP-001")
+    print("PASS WatchDog database explorer tabs")
     page.get_by_role("button",name="Run demo",exact=True).click()
     page.get_by_role("button",name="Pause",exact=True).click()
     expect(page.get_by_role("button",name="Resume",exact=True)).to_be_visible()
